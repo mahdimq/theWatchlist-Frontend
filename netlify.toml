@@ -1,9 +1,13 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24"
+  # Public endpoint only; never place credentials in VITE_ variables.
+  VITE_API_BASE_URL = "https://thewatchlist-api.onrender.com"
 
 [[redirects]]
   from = "/*"
