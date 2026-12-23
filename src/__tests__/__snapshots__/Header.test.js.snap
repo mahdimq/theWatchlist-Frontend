@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`matches snapshot 1`] = `
 <DocumentFragment>
@@ -28,7 +28,7 @@ exports[`matches snapshot 1`] = `
             <img
               alt="watchlist-logo"
               class="sc-gsTCUz eJyyJN"
-              src="theWatchlist.png"
+              src="/src/images/theWatchlist.png"
             />
           </a>
         </div>
@@ -64,7 +64,7 @@ exports[`matches snapshot 1`] = `
           <img
             alt="tmdb-logo"
             class="sc-bdfBwQ llmVuF"
-            src="tmdb_logo.svg"
+            src="/src/images/tmdb_logo.svg"
           />
         </div>
       </nav>

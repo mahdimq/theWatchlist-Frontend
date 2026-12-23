@@ -1,67 +1,35 @@
-# The Watchlist
+# The Watchlist — frontend
 
-**App Deployed at**
-[theWatchlist]()
+A personal movie discovery and watchlist application by [Muhammad Qadir](https://github.com/mahdimq). The live site is [thewatchlist.netlify.app](https://thewatchlist.netlify.app).
 
-## Description
+This repair preserves the original design and React/Redux application while replacing the outdated build tooling with Vite, improving error states, using official TMDB trailers and routing movie requests through the backend rather than exposing an API key.
 
-This app is designed to allow users to save movies to a watchlist. It could be a new movie, an older movie or any movie the user would like to watch in the future. Save a movie list to your watchlist. It makes it easier to choose a movie for those “movie nights”. The app also allows users to view trailers (if available) for those movies they would like to add to their watchlist.
+## Deploy to Netlify
 
-The app loads with the most popular movies (according to the TMDB API) with 20 results per page. Users can choose from the 'most popular' movies or search for a particular movie by using the search input. To load more results, click on the load more button. More details on the movie can be found by clicking on the movie image. The movie information page shows the title, a short decription, the director/s, release date and runtime. The users can then add the movie to the watchlist from there, as well as be able to view the trailer.
+1. Deploy the updated [backend](https://github.com/mahdimq/theWatchlist-Backend) to Render and initialize a fresh Neon database following its README.
+2. In the Netlify site configuration, set the **build environment variable** `VITE_API_BASE_URL` to the new Render service URL (e.g. `https://your-service.onrender.com`). Do not put database credentials, the TMDB API key or a JWT secret in this variable or anywhere in this repository.
+3. For the initial test, deploy the `fix/render-neon-restoration` branch as a branch deploy. Add that exact preview origin to the backend's `CORS_ORIGINS`. Once tested, merge both branches and deploy the production branch. The existing site URL remains unchanged.
+4. Build command: `npm run build`. Publish directory: `dist`. Node version: 24. These and SPA redirect behavior are set in `netlify.toml`.
+5. Verify direct movie URL refresh, search and paging, movie details and trailers, registration, login, adding/removing a movie, refreshing a signed-in watchlist, editing a profile and logging out.
 
-To save a movie to the watchlist, the user needs to register/login. Once the user is authenticated, The user will be able to save any movie title to the database. Users can access their watchlist list by clicking on the watchlist link on the header.
+If a free Render instance is sleeping, the first request may take about a minute. The UI shows a loading status and can retry failed catalogue requests.
 
-### Features
+## Development
 
-- Search for movies anonymously (searches can be made without signing up).
-- Get movie information anonymously.
-- Watch trailers anonymously (no login required).
-- Add movies to a watchlist. (User must sign up for this feature).
-- Create secure user accounts using the B-crypt hash.
-- Users can add and remove movies from their watchlist.
+Requires Node 24.15+.
+Copy `.env.example` to `.env` for local development; start the backend separately.
 
-### Data
+```sh
+npm ci
+npm start
+npm test
+npm run build
+```
 
-The Watchlist app uses multiple endpoints from the TMDB api.
+Tests stub external requests; a production build alone does not prove Netlify/Render/Neon connectivity.
 
-### Schema Design
+## Data and privacy
 
-![Schema Design](./src/images/WatchlistSchema.png)
+Movie information and images are supplied by TMDB. Your API credentials belong exclusively in the backend environment. The frontend sends user JWTs as bearer headers instead of query strings. No user passwords are stored in browser storage.
 
-### Technology Used
-
-**Front End**
-
-- ReactJS
-- Redux
-- React Router
-- Formik
-- Yup
-- React Youtube
-- Movie-Trailer
-- React Styled Components
-- React Material UI
-- React FontAwesome
-- Axios
-
-**Backend**
-
-- NodeJS
-- PostgreSQL
-- ExpressJS
-- node-postgres
-- BCrypt
-- Axios
-
-**Deployment**
-
-- Deployed Frontend on Netlify
-- Deployed Backend on Heroku Server
-
-### Improve or Contribute
-
-Feel free to improve or contribute on this. Pull requests are always welcome!
-
-### Author
-
-- [Muhammad Qadir](https://github.com/mahdimq)
+This product uses the TMDB API but is not endorsed or certified by TMDB.

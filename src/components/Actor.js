@@ -8,11 +8,11 @@ import { StyledActor } from '../styles/StyledActor';
 // No Image Import
 import NoImage from '../images/no_poster.jpg';
 
-function Actor({ actor }) {
+function Actor({ actor = {} }) {
 	return (
 		<StyledActor>
 			<img
-				src={actor.profile_path ? `${IMAGE_URL}/${poster_size}/${actor.profile_path}` : NoImage}
+				src={actor.profile_path ? `${IMAGE_URL}/${poster_size}${actor.profile_path}` : NoImage}
 				alt={actor.name}
 			/>
 			<span className='actor-name'>{actor.name}</span>
@@ -22,7 +22,7 @@ function Actor({ actor }) {
 }
 
 // Verify props
-Actor.propType = {
+Actor.propTypes = {
 	actor: PropTypes.object
 };
 

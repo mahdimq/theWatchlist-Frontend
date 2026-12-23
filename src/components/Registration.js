@@ -3,7 +3,7 @@ import { useHistory } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { object, string } from 'yup';
-import { registerUser, addAlert } from '../actions/actions';
+import { registerUser } from '../actions/actions';
 
 // Import Styles
 import { StyledFormComp } from '../styles/StyledFormComp';
@@ -14,13 +14,14 @@ const initialValues = {
 	password: '',
 	firstname: '',
 	lastname: '',
-	email: '',
-	errors: []
+	email: ''
 };
 
 const validationSchema = object().shape({
-	username: string().required().min(2),
-	password: string().required().min(4),
+	username: string().trim().required().min(2).max(55),
+	password: string().required().min(8).max(72),
+	firstname: string().trim().required().max(55),
+	lastname: string().trim().required().max(55),
 	email: string().email().required()
 });
 
@@ -30,24 +31,11 @@ const Registration = () => {
 	const user = useSelector((state) => state.user);
 
 	useEffect(() => {
-		const checkRegistration = async () => {
-			if (user.token) {
-				history.push('/watchlist');
-			}
-		};
-		checkRegistration();
-	});
-
-	const handleSubmit = async (data) => {
-		try {
-			await dispatch(registerUser(data));
-			history.push('/');
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-			});
-		}
-	};
+    if (user.token) history.replace('/watchlist');
+  }, [user.token, history]);
+  const handleSubmit = async data => {
+    if (await dispatch(registerUser(data))) history.replace('/watchlist');
+  };
 
 	return (
 		<StyledFormComp>
@@ -55,7 +43,7 @@ const Registration = () => {
 				initialValues={initialValues}
 				validationSchema={validationSchema}
 				onSubmit={handleSubmit}>
-				<Form>
+				{({ isSubmitting }) => <Form>
 					<Field
 						className='input-box'
 						placeholder='Username'
@@ -84,6 +72,8 @@ const Registration = () => {
 						name='lastname'
 						type='text'
 					/>
+					<ErrorMessage name='firstname' />
+					<ErrorMessage name='lastname' />
 
 					<Field className='input-box' placeholder='Email' name='email' type='email' />
 					<ErrorMessage name='email' />
@@ -94,7 +84,7 @@ const Registration = () => {
 							size='large'
 							color='secondary'
 							className='profile-btn'
-							type='submit'>
+							type='submit' disabled={isSubmitting}>
 							Signup
 						</Button>
 						<Button
@@ -107,7 +97,7 @@ const Registration = () => {
 							Login
 						</Button>
 					</div>
-				</Form>
+				</Form>}
 			</Formik>
 		</StyledFormComp>
 	);

@@ -1,5 +1,6 @@
 // Helper functions to help calculate the movie runtime
 export const calculateTime = (time) => {
+	if (!Number.isFinite(time) || time <= 0) return 'Unknown';
 	const hours = Math.floor(time / 60);
 	const mins = time % 60;
 	return `${hours}h ${mins}m`;
@@ -8,8 +9,9 @@ export const calculateTime = (time) => {
 // Helper function to calculate formatted date
 export const formatDate = (date) => {
 	// NEED TO ADD DATE FORMATTER IN HERE
-	let d = new Date(date);
-	return d.toDateString();
+	if (!date) return 'Unknown';
+	const d = new Date(date + 'T00:00:00');
+	return Number.isNaN(d.getTime()) ? 'Unknown' : d.toDateString();
 };
 
 // Convert a number to money formatting

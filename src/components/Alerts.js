@@ -22,11 +22,12 @@ function Alerts() {
 
 	useEffect(() => {
 		if (alerts[0]) {
-			setTimeout(function () {
+			const timeout = setTimeout(function () {
 				dispatch(removeAlerts());
-			}, 3000);
+			}, 5000);
+			return () => clearTimeout(timeout);
 		}
-	});
+	}, [alerts, dispatch]);
 
 	if (!alerts) {
 		return null;

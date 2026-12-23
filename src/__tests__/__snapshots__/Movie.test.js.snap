@@ -1,9 +1,20 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`matches snapshot 1`] = `
 <DocumentFragment>
   <div
-    class="sc-gKsewC ehRybD"
-  />
+    role="alert"
+    style="color: rgb(194, 10, 10); margin: 1.2em auto; text-align: center;"
+  >
+    <h2>
+      Movie not found.
+    </h2>
+    <button
+      class="sc-fubCfw hNLhin"
+      type="button"
+    >
+      Try Again
+    </button>
+  </div>
 </DocumentFragment>
 `;

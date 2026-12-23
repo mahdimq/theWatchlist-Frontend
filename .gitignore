@@ -24,3 +24,7 @@ yarn-error.log*
 
 # config files
 /helpers/config.js
+.env
+.env.*
+!.env.example
+/dist

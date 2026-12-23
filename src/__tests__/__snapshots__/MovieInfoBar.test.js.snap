@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`matches snapshot 1`] = `
 <DocumentFragment>
@@ -30,7 +30,7 @@ exports[`matches snapshot 1`] = `
               fill="currentColor"
             />
           </svg>
-          Running time: NaNh NaNm
+          Running time: Unknown
         </span>
       </div>
       <div
@@ -46,7 +46,7 @@ exports[`matches snapshot 1`] = `
             data-prefix="fas"
             focusable="false"
             role="img"
-            style="color: skyBlue; margin-right: 0.4em;"
+            style="color: skyblue; margin-right: 0.4em;"
             viewBox="0 0 448 512"
             xmlns="http://www.w3.org/2000/svg"
           >
@@ -55,7 +55,7 @@ exports[`matches snapshot 1`] = `
               fill="currentColor"
             />
           </svg>
-          Released: Invalid Date
+          Released: Unknown
         </span>
       </div>
     </div>

@@ -1,155 +1,60 @@
 import axios from 'axios';
 
-// const BASE_URL = process.env.BASE_URL || 'http://localhost:3001';
-const BASE_URL = process.env.BASE_URL || 'https://thewatchlist-backend.herokuapp.com';
+const baseURL = (import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? 'http://localhost:3001' : '')).replace(/\/+$/, '');
 
+export function apiErrors(err) {
+  const status = err.response?.status;
+  const message = err.response?.data?.error?.message;
+  let errors;
+  if (Array.isArray(message)) errors = message.filter(value => typeof value === 'string');
+  else if (typeof message === 'string' && message) errors = [message];
+  else if (err.code === 'ECONNABORTED') errors = ['The server is taking longer than expected. Please try again.'];
+  else if (status === 401) errors = ['Please log in again.'];
+  else if (status >= 500 || !err.response) errors = ['The server is temporarily unavailable. Please try again.'];
+  else errors = ['The request could not be completed. Please try again.'];
+  if (!errors.length) errors = ['The request could not be completed.'];
+  errors.status = status;
+  return errors;
+}
 
 class WatchlistAPI {
-	// static async request(endpoint, params = {}, verb = 'get') {
-	// 	const _token = localStorage.getItem('user-token');
-	// 	console.debug('API Call: ', endpoint, params, verb);
-	// 	let q;
-	// 	if (verb === 'get') {
-	// 		q = axios.get(`${BASE_URL}/${endpoint}`, { params: { _token, ...params } });
-	// 	} else if (verb === 'post') {
-	// 		q = axios.post(`${BASE_URL}/${endpoint}`, { _token, ...params });
-	// 	} else if (verb === 'patch') {
-	// 		q = axios.patch(`${BASE_URL}/${endpoint}`, { _token, ...params });
-	// 	}
+  static async request(endpoint, paramsOrData = {}, method = 'get', options = {}) {
+    if (!baseURL) throw ['The movie server is not configured. Contact the site administrator.'];
+    const { _token, ...data } = paramsOrData;
+    const requiresAuth = /^(users\/|watchlist\/)/.test(endpoint) || options.requiresAuth;
+    const token = requiresAuth ? (_token || localStorage.getItem('user-token')) : null;
+    try {
+      const result = await axios({
+        method,
+        url: `${baseURL}/${endpoint}`,
+        [method === 'get' ? 'params' : 'data']: data,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        // Free Render instances need time to wake from sleep.
+        timeout: 90000,
+        signal: options.signal
+      });
+      return result.data;
+    } catch (error) {
+      if (axios.isCancel(error)) throw error;
+      throw apiErrors(error);
+    }
+  }
 
-	// 	try {
-	// 		return (await q).data;
-	// 	} catch (err) {
-	// 		console.error('API Error:', err.response);
-	// 		let message = err.response.data.message;
-	// 		throw Array.isArray(message) ? message : [message];
-	// 	}
-
-	static async request(endpoint, paramsOrData = {}, verb = 'get') {
-		if (!paramsOrData._token) {
-			paramsOrData._token = localStorage.getItem('user-token');
-		}
-		console.debug('API Call:', endpoint, paramsOrData, verb);
-		try {
-			return (
-				await axios({
-					method: verb,
-					url: `${BASE_URL}/${endpoint}`,
-					[verb === 'get' ? 'params' : 'data']: paramsOrData
-				})
-			).data;
-			// axios sends query string data via the "params" key,
-			// and request body data via the "data" key,
-			// so the key we need depends on the HTTP verb
-		} catch (err) {
-			console.error('API Error:', err.response);
-			let message = err.response.data.error.message;
-			throw Array.isArray(message) ? message : [message];
-		}
-	}
-
-	// ########################################################
-	// #################### USER ENDPOINTS ####################
-	// ########################################################
-
-	static async login(data) {
-		// Data --> USERNAME & PASSWORD
-		const res = await this.request(`login`, data, 'post');
-		return res;
-	}
-
-	static async register(data) {
-		// Data --> USER INFORMATION (firstname, lastname, email)
-		const res = await this.request(`users`, data, 'post');
-		return res;
-	}
-
-	static async getUser(id, data) {
-		const res = await this.request(`users/${id}`, data, 'get');
-		return res.user;
-	}
-
-	static async updateUser(id, data) {
-		const res = await this.request(`users/${id}`, data, 'patch');
-		return res.user;
-	}
-
-	static async deleteUser(id, token) {
-		const res = await this.request(`users/${id}`, { _token: token }, 'delete');
-		// return res.message;
-		return res.message;
-	}
-
-	// ########################################################
-	// ################### MOVIE ENDPOINTS ####################
-	// ########################################################
-
-	static async addMovie(data) {
-		let res = await this.request(`movies/add`, data, 'post');
-		return res.movie;
-	}
-
-	static async getMovie(movie_id) {
-		let res = await this.request(`movies/${movie_id}`);
-		return res.movie;
-	}
-
-	static async getAllMovies() {
-		let res = await this.request(`movies`);
-		return res;
-	}
-
-	static async deleteMovie(movie_id, token) {
-		let res = await this.request(`movies/${movie_id}`, { _token: token }, 'delete');
-		return res;
-	}
-
-	// ########################################################
-	// ################# WATCHLIST ENDPOINTS ##################
-	// ########################################################
-
-	static async addWatchlist(user_id, data) {
-		let res = await this.request(`watchlist/${user_id}/add`, data, 'post');
-		return res;
-	}
-
-	static async getWatchlist(id) {
-		let res = await this.request(`watchlist/${id}`);
-		return res;
-	}
-
-	static async deleteWatchlist(user_id, movie_id, data) {
-		let res = await this.request(`watchlist/${user_id}/${movie_id}`, data, 'delete');
-		return res;
-	}
-
-	// ########################################################
-	// ##################### API ENDPOINTS ####################
-	// ########################################################
-
-	// GET TRENDING MOVIES
-	static async getTrending() {
-		const result = await this.request(`api/trending`);
-		return result;
-	}
-
-	// GET POPULAR MOVIES
-	static async getPopular() {
-		const result = await this.request(`api/trending`);
-		return result;
-	}
-
-	// GET MOVIE BY ID
-	static async getById(movie_id) {
-		const result = await this.request(`api/${movie_id}`);
-		return result;
-	}
-
-	// GET MOVIE CREDITS BY ID
-	static async getMovieCredits(movie_id) {
-		const result = await this.request(`api/credits/${movie_id}`);
-		return result;
-	}
+  static login(data) { return this.request('login', data, 'post'); }
+  static register(data) { return this.request('users', data, 'post'); }
+  static async getUser(id, data) { return (await this.request(`users/${id}`, data)).user; }
+  static async updateUser(id, data) { return (await this.request(`users/${id}`, data, 'patch')).user; }
+  static async deleteUser(id, token) { return (await this.request(`users/${id}`, { _token: token }, 'delete')).message; }
+  static async getMovie(id) { return (await this.request(`movies/${id}`)).movie; }
+  static addWatchlist(userId, data) { return this.request(`watchlist/${userId}/add`, data, 'post'); }
+  static getWatchlist(id) { return this.request(`watchlist/${id}`); }
+  static deleteWatchlist(userId, movieId) { return this.request(`watchlist/${userId}/${movieId}`, {}, 'delete'); }
+  static getTrending() { return this.request('api/trending'); }
+  static getPopular(page = 1, signal) { return this.request('api/popular', { page }, 'get', { signal }); }
+  static search(query, page = 1, signal) { return this.request('api/search', { query, page }, 'get', { signal }); }
+  static getById(id, signal) { return this.request(`api/${encodeURIComponent(id)}`, {}, 'get', { signal }); }
+  static getMovieCredits(id, signal) { return this.request(`api/credits/${encodeURIComponent(id)}`, {}, 'get', { signal }); }
 }
 
 export default WatchlistAPI;

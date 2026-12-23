@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Formik, Form, Field } from 'formik';
 import { useHistory } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser, addAlert } from '../actions/actions';
+import { loginUser } from '../actions/actions';
 
 // Style Imports
 import { StyledFormComp } from '../styles/StyledFormComp';
@@ -16,36 +16,21 @@ const Login = () => {
 
 	const initialValues = {
 		username: '',
-		password: '',
-		errors: []
+		password: ''
 	};
 
 	useEffect(() => {
-		async function checkLogin() {
-			if (user.token) {
-				history.goBack();
-			}
-		}
-		checkLogin();
-	});
+    if (user.token) history.replace('/');
+  }, [user.token, history]);
 
-	const handleSubmit = async (data) => {
-		try {
-			await dispatch(loginUser(data));
-			history.push('/');
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-				// dispatch(addAlert(`Invalid Credentials`, 'error'));
-				console.error(err);
-			});
-		}
-	};
+  const handleSubmit = async (data) => {
+    if (await dispatch(loginUser({ username: data.username, password: data.password }))) history.replace('/');
+  };
 
 	return (
 		<StyledFormComp>
 			<Formik initialValues={initialValues} onSubmit={handleSubmit}>
-				<Form>
+				{({ isSubmitting }) => <Form>
 					<Field
 						className='input-box'
 						placeholder='Username'
@@ -64,7 +49,7 @@ const Login = () => {
 							size='large'
 							color='secondary'
 							className='profile-btn'
-							type='submit'>
+							type='submit' disabled={isSubmitting}>
 							Login
 						</Button>
 						<Button
@@ -77,7 +62,7 @@ const Login = () => {
 							Signup
 						</Button>
 					</div>
-				</Form>
+				</Form>}
 			</Formik>
 		</StyledFormComp>
 	);

@@ -1,265 +1,125 @@
 import {
-	LOGIN_USER,
-	REGISTER_USER,
-	LOGOUT_USER,
-	UPDATE_USER,
-	FETCH_USER,
-	ADD_MOVIE,
-	GET_MOVIE,
-	REMOVE_MOVIE,
-	ADD_WATCHLIST,
-	REMOVE_WATCHLIST,
-	LOAD_WATCHLIST,
-	ADD_ALERT,
-	REMOVE_ALERTS,
-	GET_USER_INFO
+  LOGIN_USER, REGISTER_USER, LOGOUT_USER, UPDATE_USER, FETCH_USER,
+  GET_USER_INFO, ADD_WATCHLIST, REMOVE_WATCHLIST, LOAD_WATCHLIST,
+  ADD_ALERT, REMOVE_ALERTS, GET_MOVIE
 } from './actionTypes';
-
 import WatchlistAPI from '../WatchlistAPI';
 
-// ########################################################
-// ############### ALERTS STATE MANAGEMENT ################
-// ########################################################
-// DISPLAY ALERTS TO USER
-export const addAlert = (message, type) => {
-	return { type: ADD_ALERT, payload: { message, type } };
-};
+export const addAlert = (message, type = 'warning') => ({ type: ADD_ALERT, payload: { message, type } });
+export const removeAlerts = () => ({ type: REMOVE_ALERTS });
+export const logout = () => ({ type: LOGOUT_USER });
+export const getUserData = (token, username, id) => ({ type: FETCH_USER, payload: { token, username, id } });
 
-export const removeAlerts = () => {
-	return { type: REMOVE_ALERTS };
-};
-
-// ########################################################
-// ################ USER STATE MANAGEMENT #################
-// ########################################################
-// LOGIN USER
-export const loginUser = (data) => {
-	return async function (dispatch) {
-		try {
-			const user = await WatchlistAPI.login(data);
-			localStorage.setItem('user-token', user.token);
-			await dispatch(userLoggedIn(user));
-			await dispatch(addAlert(`Welcome back ${user.username}`, 'success'));
-		} catch (err) {
-			err.forEach((error) => dispatch(addAlert(error, 'error')));
-		}
-	};
-};
-
-// user logged in
-export const userLoggedIn = (user) => {
-	return { type: LOGIN_USER, payload: user };
-};
-
-// =====================================================
-// GET USER DATA
-export const getUserData = (token, username, id) => {
-	return { type: FETCH_USER, payload: { token, username, id } };
-};
-
-// =====================================================
-// GET USER BIO
-export const getUserInfo = (id) => {
-	return async function (dispatch) {
-		try {
-			const user = await WatchlistAPI.getUser(id);
-			return dispatch(getUserBio(user));
-		} catch (err) {
-			err.forEach((error) => dispatch(addAlert(error, 'error')));
-		}
-	};
-};
-
-function getUserBio(user) {
-	return { type: GET_USER_INFO, payload: user };
+function fail(dispatch, errors, authenticated = false) {
+  if (authenticated && errors.status === 401) {
+    localStorage.removeItem('user-token');
+    dispatch(logout());
+  }
+  const messages = Array.isArray(errors) ? errors : ['Something went wrong. Please try again.'];
+  messages.forEach(message => dispatch(addAlert(message, 'error')));
+  return false;
 }
 
-// =====================================================
-// UPDATE USER
-export const updateUser = (id, data) => {
-	return async function (dispatch) {
-		try {
-			const user = await WatchlistAPI.updateUser(id, data);
-			await dispatch(userUpdated(user));
-			await dispatch(addAlert(`User Information updated!`, 'info'));
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-				// dispatch(addAlert('Invalid Password', 'error'));
-			});
-		}
-	};
+export const loginUser = data => async dispatch => {
+  try {
+    const user = await WatchlistAPI.login(data);
+    localStorage.setItem('user-token', user.token);
+    dispatch({ type: LOGIN_USER, payload: user });
+    dispatch(addAlert(`Welcome back ${user.username}`, 'success'));
+    return true;
+  } catch (err) { return fail(dispatch, err); }
+};
+export const registerUser = data => async dispatch => {
+  try {
+    const user = await WatchlistAPI.register(data);
+    localStorage.setItem('user-token', user.token);
+    dispatch({ type: REGISTER_USER, payload: user });
+    dispatch(addAlert(`Registration successful! Welcome ${user.username}!`, 'success'));
+    return true;
+  } catch (err) { return fail(dispatch, err); }
+};
+export const getUserInfo = id => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    const user = await WatchlistAPI.getUser(id);
+    if (!current()) return false;
+    dispatch({ type: GET_USER_INFO, payload: user });
+    return user;
+  } catch (err) { return current() ? fail(dispatch, err, true) : false; }
+};
+export const updateUser = (id, data) => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    const user = await WatchlistAPI.updateUser(id, data);
+    if (!current()) return false;
+    dispatch({ type: UPDATE_USER, payload: user });
+    dispatch(addAlert('User information updated!', 'success'));
+    return true;
+  } catch (err) {
+    if (!current()) return false;
+    // A wrong confirmation password is not necessarily an expired token.
+    if (err.status === 401 && err.includes('Invalid Credentials')) return fail(dispatch, err);
+    return fail(dispatch, err, true);
+  }
+};
+export const removeUser = (id, token) => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    await WatchlistAPI.deleteUser(id, token);
+    if (!current()) return false;
+    localStorage.removeItem('user-token');
+    dispatch(logout());
+    dispatch(addAlert('User has been deleted', 'info'));
+    return true;
+  } catch (err) { return current() ? fail(dispatch, err, true) : false; }
+};
+export const logoutUser = () => dispatch => {
+  localStorage.removeItem('user-token');
+  dispatch(logout());
+  dispatch(addAlert('User logged out', 'warning'));
 };
 
-// updated user
-const userUpdated = (user) => {
-	return { type: UPDATE_USER, payload: user };
+export const addToWatchlist = (id, data) => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    const res = await WatchlistAPI.addWatchlist(id, data);
+    if (!current()) return false;
+    dispatch({ type: ADD_WATCHLIST, payload: res.movie });
+    dispatch(addAlert('Movie added to watchlist', 'success'));
+    return true;
+  } catch (err) { return current() ? fail(dispatch, err, true) : false; }
 };
-
-// =====================================================
-// REGISTER A NEW USER
-export const registerUser = (data) => {
-	return async function (dispatch) {
-		try {
-			const user = await WatchlistAPI.register(data);
-			localStorage.setItem('user-token', user.token);
-			await dispatch(userRegistered(user));
-			await dispatch(
-				addAlert(`Registration Successful! Welcome ${data.username}!`, 'success')
-			);
-		} catch (err) {
-			err.forEach((error) => dispatch(addAlert(error, 'error')));
-		}
-	};
+export const loadWatchlist = id => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    const list = await WatchlistAPI.getWatchlist(id);
+    if (!current()) return false;
+    if (!Array.isArray(list)) throw ['Invalid watchlist response.'];
+    dispatch({ type: LOAD_WATCHLIST, payload: list });
+    return true;
+  } catch (err) { return current() ? fail(dispatch, err, true) : false; }
 };
-
-// user registered
-const userRegistered = (user) => {
-	return { type: REGISTER_USER, payload: user };
+export const removeWatchlist = (userId, movieId) => async (dispatch, getState) => {
+  const session = getState().user.token;
+  const current = () => session && getState().user.token === session;
+  if (!current()) return false;
+  try {
+    await WatchlistAPI.deleteWatchlist(userId, movieId);
+    if (!current()) return false;
+    dispatch({ type: REMOVE_WATCHLIST, payload: movieId });
+    dispatch(addAlert('Movie removed from watchlist', 'info'));
+    return true;
+  } catch (err) { return current() ? fail(dispatch, err, true) : false; }
 };
-
-// =====================================================
-// DELETE USER
-export const removeUser = (id, token) => {
-	return async function (dispatch) {
-		try {
-			await WatchlistAPI.deleteUser(id, token);
-			dispatch(addAlert('User has been deleted', 'error'));
-			await dispatch(logout());
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-			});
-		}
-	};
-};
-
-// =====================================================
-// LOGOUT USER
-export const logoutUser = () => {
-	return async function (dispatch) {
-		await dispatch(logout());
-		await dispatch(addAlert('User logged out', 'warning'));
-	};
-};
-export const logout = () => {
-	return { type: LOGOUT_USER };
-};
-
-// ########################################################
-// ################ MOVIE STATE MANAGEMENT ################
-// ########################################################
-// ADD MOVIE TO DATABASE
-export const addMovie = (data) => {
-	return async function (dispatch) {
-		try {
-			const res = await WatchlistAPI.addMovie(data);
-			await dispatch(movieAdded(res));
-		} catch (err) {
-			console.error(err);
-		}
-	};
-};
-
-// movie added
-const movieAdded = (movieData) => {
-	return { type: ADD_MOVIE, payload: movieData };
-};
-
-// =====================================================
-
-// RETRIEVE MOVIE FROM DATABASE
-export const getMovie = (id) => {
-	return async function (dispatch) {
-		const res = await WatchlistAPI.getMovie(id);
-		await dispatch(gotMovie(res));
-	};
-};
-
-// got movie
-const gotMovie = (movieData) => {
-	return { type: GET_MOVIE, payload: movieData };
-};
-
-// =====================================================
-// GET ALL MOVIES FROM DATABASE (test)
-export const getAllFilms = () => {
-	return async function (dispatch) {
-		const movies = await WatchlistAPI.getAllMovies();
-		await dispatch(gotMovie(movies));
-	};
-};
-
-// =====================================================
-
-// REMOVE MOVIE FROM DATABASE
-export const removeMovie = (id) => {
-	return async function (dispatch) {
-		await WatchlistAPI.deleteMovie(id);
-		await dispatch(movieRemoved());
-	};
-};
-
-const movieRemoved = () => {
-	return {
-		type: REMOVE_MOVIE
-	};
-};
-
-// =====================================================
-
-// ########################################################
-// ############# WATCHLIST STATE MANAGEMENT ###############
-// ########################################################
-// ADD MOVIE TO WATCHLIST
-export const addToWatchlist = (user_id, data) => {
-	return async function (dispatch) {
-		try {
-			const res = await WatchlistAPI.addWatchlist(user_id, data);
-			await dispatch(addedWatchlist(res));
-			await dispatch(addAlert('Movie added to watchlist', 'info'));
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-			});
-		}
-	};
-};
-
-// added to watchlist
-const addedWatchlist = (movieData) => {
-	return { type: ADD_WATCHLIST, payload: movieData };
-};
-
-// RETRIEVE WATCHLIST FROM DATABASE
-export const loadWatchlist = (user_id) => {
-	return async function (dispatch) {
-		try {
-			const res = await WatchlistAPI.getWatchlist(user_id);
-			if (!res) await dispatch(addAlert('NO MOVIES FOUND IN WATCHLIST', 'warning'));
-			await dispatch(gotWatchlist(res));
-		} catch (err) {
-			err.forEach((error) => {
-				dispatch(addAlert(error, 'error'));
-			});
-		}
-	};
-};
-
-const gotWatchlist = (watchlist) => {
-	return { type: LOAD_WATCHLIST, payload: watchlist };
-};
-
-// REMOVE FROM WATCHLIST
-export const removeWatchlist = (user_id, movie_id) => {
-	return async function (dispatch) {
-		await WatchlistAPI.deleteWatchlist(user_id, movie_id);
-		await dispatch(removedWatchlist(movie_id));
-		await dispatch(addAlert('Movie removed from watchlist', 'info'));
-	};
-};
-
-// removed from watchlist
-const removedWatchlist = (movie_id) => {
-	return { type: REMOVE_WATCHLIST, payload: movie_id };
-};
+// Legacy development-only view: no shared catalogue administration endpoint.
+export const getAllFilms = () => dispatch => dispatch({ type: GET_MOVIE, payload: [] });

@@ -5,15 +5,15 @@ import { Link } from 'react-router-dom';
 // Style Imports
 import { StyledMovieTile } from '../styles/StyledMovieTile';
 
-function MovieTile({ image, movieId, clickable }) {
+function MovieTile({ image, movieId, clickable, movieTitle }) {
 	return (
 		<StyledMovieTile>
 			{clickable ? (
 				<Link to={`/${movieId}`}>
-					<img className='clickable' src={image} alt='movietile' />
+					<img className='clickable' src={image} alt={movieTitle || 'Movie poster'} />
 				</Link>
 			) : (
-				<img src={image} alt='movietile' />
+				<img src={image} alt={movieTitle || 'Movie poster'} />
 			)}
 		</StyledMovieTile>
 	);

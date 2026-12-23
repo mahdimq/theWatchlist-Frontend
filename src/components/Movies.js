@@ -36,7 +36,7 @@ function Movies() {
 						<MovieTile
 							key={film.id}
 							clickable={true}
-							image={`${IMAGE_URL}/${poster_size}/${film.poster_path}`}
+							image={`${IMAGE_URL}/${poster_size}${film.poster_path}`}
 							movieId={film.id}
 							movieTitle={film.original_title}
 						/>
