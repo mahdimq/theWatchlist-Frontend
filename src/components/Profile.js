@@ -34,7 +34,7 @@ const Profile = () => {
 		const checkUser = async () => {
 			if (user.token) {
 				const userBio = await dispatch(getUserInfo(user.id));
-				setUserData(userBio.payload);
+				if (userBio) setUserData(userBio);
 			} else {
 				dispatch(addAlert('Please login first'));
 				history.push('/login');
@@ -52,8 +52,7 @@ const Profile = () => {
 
 	const handleSubmit = async (data) => {
 		try {
-			await dispatch(updateUser(user.id, data));
-			setIsVisible(false);
+			if (await dispatch(updateUser(user.id, data))) { setIsVisible(false); setUserData({...userData, ...data, password: ''}); }
 		} catch (error) {
 			console.error(error);
 		}
@@ -62,10 +61,8 @@ const Profile = () => {
 	// Delete the user and remove token from localstorage
 	// then redirect user to homepage
 	async function deleteUser() {
-		localStorage.removeItem('user-token');
-		await dispatch(removeUser(user.id, user.token));
-		// dispatch(addAlert('user deleted!'));
-		history.push('/');
+		if (!window.confirm('Permanently delete your account and watchlist?')) return;
+		if (await dispatch(removeUser(user.id, user.token))) history.replace('/');
 	}
 
 	return (

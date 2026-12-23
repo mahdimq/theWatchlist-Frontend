@@ -1,33 +1,20 @@
-import {
-	ADD_WATCHLIST,
-	LOAD_WATCHLIST,
-	REMOVE_WATCHLIST,
-	LOGOUT_USER
-} from '../actions/actionTypes';
+import { ADD_WATCHLIST, LOAD_WATCHLIST, REMOVE_WATCHLIST, LOGOUT_USER, LOGIN_USER, REGISTER_USER } from '../actions/actionTypes';
 
-/* Reducer for lists */
-
-const INITIAL_STATE = {};
-
+const INITIAL_STATE = { watchlist: [] };
 const watchlistReducer = (state = INITIAL_STATE, action) => {
-	switch (action.type) {
-		case ADD_WATCHLIST:
-			return { ...action.payload };
-
-		case REMOVE_WATCHLIST:
-			return {};
-		// case REMOVE_WATCHLIST:
-		// 	return { ...state.filter((movie) => movie.id !== action.payload.id) };
-
-		case LOAD_WATCHLIST:
-			return { ...state, watchlist: action.payload };
-
-		case LOGOUT_USER:
-			return INITIAL_STATE;
-
-		default:
-			return state;
-	}
+  switch (action.type) {
+    case ADD_WATCHLIST:
+      return { watchlist: [action.payload, ...state.watchlist.filter(movie => Number(movie.id) !== Number(action.payload.id))] };
+    case REMOVE_WATCHLIST:
+      return { watchlist: state.watchlist.filter(movie => Number(movie.id) !== Number(action.payload)) };
+    case LOAD_WATCHLIST:
+      return { watchlist: action.payload };
+    case LOGOUT_USER:
+    case LOGIN_USER:
+    case REGISTER_USER:
+      return INITIAL_STATE;
+    default:
+      return state;
+  }
 };
-
 export default watchlistReducer;

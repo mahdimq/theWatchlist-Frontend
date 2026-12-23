@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useHistory } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useHistory } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { addMovie, addToWatchlist, removeWatchlist } from '../actions/actions';
+import { addToWatchlist, removeWatchlist } from '../actions/actions';
 import { IMAGE_URL, poster_size } from '../helpers/config';
-import WatchlistAPI from '../WatchlistAPI';
 
 // Component Imports
 import MovieTile from '../components/MovieTile';
@@ -11,7 +10,6 @@ import NoPoster from '../images/no_poster.jpg';
 
 // Trailer Imports
 import YouTube from 'react-youtube';
-import movieTrailer from 'movie-trailer';
 
 // Style Imports
 import { StyledMovieInfo } from '../styles/StyledMovieInfo';
@@ -36,11 +34,11 @@ const useStyles = makeStyles(() => ({
 
 function MovieInfo({ movie }) {
 	const history = useHistory();
-	const { movieId } = useParams();
 	const dispatch = useDispatch();
 	const user = useSelector((state) => state.user);
 
-	const [trailerUrl, setTrailerUrl] = useState('');
+	const trailerUrl = movie.trailerKey;
+	const [busy, setBusy] = useState(false);
 
 	// ====== Material UI Styles ====== //
 	const classes = useStyles();
@@ -55,41 +53,18 @@ function MovieInfo({ movie }) {
 	};
 	// ================================ //
 
-	// Check for movie in the DB first before pulling from API
-	const checkDbFirst = async (id) => {
-		let result = await WatchlistAPI.getMovie(id);
-		if (!result) {
-			result = await WatchlistAPI.getById(id);
-		}
-		return result;
-	};
-
-	const handleAddMovie = async () => {
-		const checkDB = await checkDbFirst(movieId);
-		const movieInfo = { ...checkDB, _token: user.token };
-
-		await dispatch(addMovie(movieInfo));
-		await dispatch(addToWatchlist(user.id, movieInfo));
-		history.push('/watchlist');
-	};
-
-	const handleRemoveMovie = async () => {
-		await dispatch(removeWatchlist(user.id, movieId));
-		history.push('/watchlist');
-	};
-
-	const handleTrailer = () => {
-		handleOpen();
-	};
-
-	useEffect(() => {
-		movieTrailer(movie.title || '')
-			.then((url) => {
-				const urlParams = new URLSearchParams(new URL(url).search);
-				setTrailerUrl(urlParams.get('v'));
-			})
-			.catch((err) => console.error(err));
-	}, [movie.title]);
+  const saveMovie = async (add) => {
+    if (!user.token) { history.push('/login'); return; }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const ok = await dispatch(add ? addToWatchlist(user.id, { id: Number(movie.id) }) : removeWatchlist(user.id, movie.id));
+      if (ok) history.push('/watchlist');
+    } finally { setBusy(false); }
+  };
+  const handleAddMovie = () => saveMovie(true);
+  const handleRemoveMovie = () => saveMovie(false);
+  const handleTrailer = () => handleOpen();
 
 	return (
 		<StyledMovieInfo backdrop={movie.backdrop_path}>
@@ -98,10 +73,11 @@ function MovieInfo({ movie }) {
 					<MovieTile
 						image={
 							movie.poster_path
-								? `${IMAGE_URL}/${poster_size}/${movie.poster_path}`
+								? `${IMAGE_URL}/${poster_size}${movie.poster_path}`
 								: NoPoster
 						}
 						clickable={false}
+						movieTitle={movie.title}
 					/>
 				</div>
 
@@ -123,7 +99,7 @@ function MovieInfo({ movie }) {
 
 					<div className='rating-director'>
 						<div>
-							<h3>IMDB RATING</h3>
+							<h3>TMDB RATING</h3>
 							<div className='score'>{movie.vote_average}</div>
 						</div>
 
@@ -140,20 +116,18 @@ function MovieInfo({ movie }) {
 							<h3>ADD TO WATCHLIST</h3>
 
 							<div className='buttons'>
-								<button style={{ background: 'none', border: 'none' }}>
+								<button type="button" aria-label="Add movie to watchlist" disabled={busy} onClick={handleAddMovie} style={{ background: 'none', border: 'none' }}>
 									<FontAwesomeIcon
 										className='icon'
 										style={{ color: 'blue' }}
 										icon={faPlus}
-										onClick={handleAddMovie}
 									/>
 								</button>
-								<button style={{ background: 'none', border: 'none' }}>
+								<button type="button" aria-label="Remove movie from watchlist" disabled={busy} onClick={handleRemoveMovie} style={{ background: 'none', border: 'none' }}>
 									<FontAwesomeIcon
 										className='icon'
 										style={{ color: 'red' }}
 										icon={faMinus}
-										onClick={handleRemoveMovie}
 									/>
 								</button>
 							</div>
@@ -162,12 +136,11 @@ function MovieInfo({ movie }) {
 						{trailerUrl ? (
 							<div className='button-group'>
 								<h3>TRAILER</h3>
-								<button style={{ background: 'none', border: 'none' }}>
+								<button type="button" aria-label="Play trailer" onClick={handleTrailer} style={{ background: 'none', border: 'none' }}>
 									<FontAwesomeIcon
 										className='icon'
 										style={{ color: 'green' }}
 										icon={faPlay}
-										onClick={handleTrailer}
 									/>
 								</button>
 							</div>
@@ -184,7 +157,7 @@ function MovieInfo({ movie }) {
 							timeout: 400
 						}}>
 						<Fade in={open}>
-							{trailerUrl && <YouTube videoId={trailerUrl} opts={opts} />}
+							<div>{open && trailerUrl && <YouTube videoId={trailerUrl} opts={opts} />}</div>
 						</Fade>
 					</Modal>
 				</div>

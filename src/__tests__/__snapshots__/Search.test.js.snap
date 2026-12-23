@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`matches snapshot 1`] = `
 <DocumentFragment>
@@ -24,6 +24,8 @@ exports[`matches snapshot 1`] = `
         />
       </svg>
       <input
+        aria-label="Search movies"
+        maxlength="200"
         placeholder="Search Movie..."
         type="text"
         value=""
